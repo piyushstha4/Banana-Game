@@ -1,0 +1,42 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);
+  min-height: 100vh;
+}
+
+.gradient-text {
+  background: linear-gradient(135deg, #FFD93D 0%, #FFA500 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.card {
+  @apply bg-navy-light bg-opacity-60 backdrop-blur-sm border border-purple-bright border-opacity-30 rounded-xl shadow-2xl;
+}
+
+.btn-primary {
+  @apply bg-gradient-to-r from-banana-yellow to-yellow-500 text-navy-dark font-semibold px-6 py-3 rounded-lg hover:shadow-lg hover:shadow-banana-yellow/50 transition-all duration-300 transform hover:scale-105;
+}
+
+.btn-secondary {
+  @apply bg-purple-bright bg-opacity-30 text-white border border-purple-bright px-6 py-3 rounded-lg hover:bg-opacity-50 transition-all duration-300;
+}
+
+.input-field {
+  @apply w-full px-4 py-3 bg-navy-light bg-opacity-50 border border-purple-bright border-opacity-40 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:border-banana-yellow focus:ring-2 focus:ring-banana-yellow focus:ring-opacity-50 transition-all duration-300;
+}

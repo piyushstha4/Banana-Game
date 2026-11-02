@@ -1,0 +1,15 @@
+node_modules
+.env
+client/node_modules
+server/node_modules
+.DS_Store
+dist
+build
+*.log
+coverage
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+.vscode
+.idea
