@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import api from '../services/api';
-import { Play, SkipForward, RotateCcw, Lightbulb, Send, Timer, Trophy } from 'lucide-react';
+import { Play, SkipForward, RotateCcw, Lightbulb, Send, Timer, Trophy, Target, BarChart3, Award } from 'lucide-react';
 import toast from 'react-hot-toast';
 import LoadingSpinner from '../components/LoadingSpinner';
 
@@ -22,6 +22,19 @@ const Game = () => {
   });
   const [mode, setMode] = useState('classic');
   const [gameStarted, setGameStarted] = useState(false);
+  const [completedGame, setCompletedGame] = useState(null);
+
+  const logPuzzleAnswer = async (puzzleData) => {
+    try {
+      if (!gameId || !puzzleData?.puzzleSessionId) return;
+      const res = await api.get(`/games/debug/solution?gameId=${gameId}&puzzleSessionId=${puzzleData.puzzleSessionId}`);
+      if (res.data?.success) {
+        console.log('%c[Banana Debug] Puzzle answer:', 'color: #FFD93D; font-weight: bold;', res.data.data.solution);
+      }
+    } catch (err) {
+      // Silently ignore in case endpoint not available
+    }
+  };
 
   const startGame = async (selectedMode = 'classic') => {
     setLoading(true);
@@ -31,6 +44,7 @@ const Game = () => {
         setGameId(response.data.data.gameId);
         setPuzzle(response.data.data.puzzle);
         setMode(response.data.data.mode);
+        setCompletedGame(null);
         setGameStarted(true);
         setGameStats({
           score: 0,
@@ -42,6 +56,7 @@ const Game = () => {
         });
         setAnswer('');
         toast.success('Game started!');
+        logPuzzleAnswer(response.data.data.puzzle);
       }
     } catch (error) {
       toast.error('Failed to start game');
@@ -58,6 +73,7 @@ const Game = () => {
       if (response.data.success) {
         setPuzzle(response.data.data);
         setAnswer('');
+        logPuzzleAnswer(response.data.data);
       }
     } catch (error) {
       toast.error('Failed to fetch puzzle');
@@ -126,13 +142,122 @@ const Game = () => {
     try {
       const response = await api.post('/games/complete', { gameId });
       if (response.data.success) {
+        setCompletedGame(response.data.data.game);
         toast.success('Game completed!');
-        navigate('/dashboard');
       }
     } catch (error) {
       toast.error('Failed to complete game');
     }
   };
+
+  const playAgain = () => {
+    setCompletedGame(null);
+    setGameStarted(false);
+    setGameId(null);
+    setPuzzle(null);
+    setAnswer('');
+    setSubmitting(false);
+    setLoading(false);
+    setGameStats({
+      score: 0,
+      correctAnswers: 0,
+      incorrectAnswers: 0,
+      totalAttempts: 0,
+      accuracy: 0,
+      bestStreak: 0
+    });
+  };
+
+  if (completedGame) {
+    const totalAttempts = completedGame.total_attempts ?? gameStats.totalAttempts;
+    const correctAnswers = completedGame.correct_answers ?? gameStats.correctAnswers;
+    const incorrectAnswers = completedGame.incorrect_answers ?? gameStats.incorrectAnswers;
+    const accuracy = completedGame.accuracy ?? gameStats.accuracy;
+    const finalScore = completedGame.score ?? gameStats.score;
+    const bestStreak = completedGame.best_streak ?? gameStats.bestStreak;
+
+    return (
+      <div className="min-h-screen py-8 px-4">
+        <div className="max-w-3xl mx-auto">
+          <div className="text-center mb-8">
+            <Trophy className="h-16 w-16 text-banana-yellow mx-auto mb-4" />
+            <h2 className="text-4xl font-bold gradient-text mb-2">Game Summary</h2>
+            <p className="text-gray-300">Great effort! Here’s how you did.</p>
+          </div>
+
+          <div className="card p-6 mb-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="bg-navy-dark bg-opacity-40 rounded-lg p-4 border border-purple-bright border-opacity-20">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-gray-400 text-sm">Final Score</p>
+                    <p className="text-3xl font-bold text-banana-yellow">{finalScore}</p>
+                  </div>
+                  <Award className="h-10 w-10 text-banana-yellow" />
+                </div>
+              </div>
+
+              <div className="bg-navy-dark bg-opacity-40 rounded-lg p-4 border border-purple-bright border-opacity-20">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-gray-400 text-sm">Accuracy</p>
+                    <p className="text-3xl font-bold text-green-400">{accuracy}%</p>
+                  </div>
+                  <BarChart3 className="h-10 w-10 text-green-400" />
+                </div>
+              </div>
+
+              <div className="bg-navy-dark bg-opacity-40 rounded-lg p-4 border border-purple-bright border-opacity-20">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-gray-400 text-sm">Correct Answers</p>
+                    <p className="text-3xl font-bold text-white">{correctAnswers}</p>
+                  </div>
+                  <Target className="h-10 w-10 text-purple-bright" />
+                </div>
+              </div>
+
+              <div className="bg-navy-dark bg-opacity-40 rounded-lg p-4 border border-purple-bright border-opacity-20">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-gray-400 text-sm">Incorrect Answers</p>
+                    <p className="text-3xl font-bold text-red-400">{incorrectAnswers}</p>
+                  </div>
+                  <Target className="h-10 w-10 text-red-400" />
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="bg-navy-dark bg-opacity-30 rounded-lg p-4 text-center border border-purple-bright border-opacity-20">
+                <p className="text-gray-400 text-sm">Best Streak</p>
+                <p className="text-2xl font-bold text-white">{bestStreak}</p>
+              </div>
+              <div className="bg-navy-dark bg-opacity-30 rounded-lg p-4 text-center border border-purple-bright border-opacity-20">
+                <p className="text-gray-400 text-sm">Total Attempts</p>
+                <p className="text-2xl font-bold text-white">{totalAttempts}</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            <button onClick={playAgain} className="btn-primary flex items-center justify-center space-x-2">
+              <Play className="h-5 w-5" />
+              <span>Play Again</span>
+            </button>
+            <Link to="/leaderboard" className="btn-secondary flex items-center justify-center space-x-2">
+              <Trophy className="h-5 w-5" />
+              <span>Leaderboard</span>
+            </Link>
+            <Link to="/dashboard" className="btn-secondary flex items-center justify-center space-x-2">
+              <BarChart3 className="h-5 w-5" />
+              <span>Dashboard</span>
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (!gameStarted) {
     return (
