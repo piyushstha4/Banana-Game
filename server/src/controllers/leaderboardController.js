@@ -1,38 +1,42 @@
 import { query } from '../config/db.js';
 import { sendResponse } from '../utils/helpers.js';
 
+// Practice games are not competitive, so they must never affect rankings.
+const COMPETITIVE_GAMES_JOIN =
+  "g.status = 'completed' AND g.mode <> 'practice'";
+
+const LEADERBOARD_SELECT = `
+  SELECT
+    u.id,
+    u.username,
+    COALESCE(SUM(g.score), 0) AS totalPoints,
+    COALESCE(SUM(g.correct_answers), 0) AS puzzlesSolved,
+    COALESCE(SUM(g.total_attempts), 0) AS totalAttempts,
+    CASE
+      WHEN COALESCE(SUM(g.total_attempts), 0) = 0 THEN 0
+      ELSE ROUND((COALESCE(SUM(g.correct_answers), 0) * 100.0) / SUM(g.total_attempts), 2)
+    END AS accuracy
+  FROM users u
+  LEFT JOIN games g ON u.id = g.user_id AND ${COMPETITIVE_GAMES_JOIN}
+  GROUP BY u.id, u.username
+  HAVING totalAttempts > 0
+  ORDER BY totalPoints DESC, accuracy DESC, u.username ASC
+`;
+
 export const getLeaderboard = async (req, res, next) => {
   try {
-    const limit = parseInt(req.query.limit) || 50;
-    const offset = parseInt(req.query.offset) || 0;
-    
-    const leaderboard = await query(
-      `SELECT 
-         u.id,
-         u.username,
-         COALESCE(SUM(g.score), 0) as totalPoints,
-         COALESCE(SUM(g.correct_answers), 0) as puzzlesSolved,
-         COALESCE(SUM(g.total_attempts), 0) as totalAttempts,
-         CASE 
-           WHEN COALESCE(SUM(g.total_attempts), 0) = 0 THEN 0
-           ELSE ROUND((COALESCE(SUM(g.correct_answers), 0) * 100.0 / SUM(g.total_attempts)), 2)
-         END as accuracy
-       FROM users u
-       LEFT JOIN games g ON u.id = g.user_id AND g.status = 'completed'
-       GROUP BY u.id, u.username
-       HAVING totalAttempts > 0
-       ORDER BY totalPoints DESC, accuracy DESC
-       LIMIT ? OFFSET ?`,
-      [limit, offset]
-    );
-    
-    // Add ranks
-    const rankedLeaderboard = leaderboard.map((entry, index) => ({
+    // Coerce to integers so the values are safe to inline in the LIMIT clause
+    const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 50, 1), 100);
+    const offset = Math.max(parseInt(req.query.offset, 10) || 0, 0);
+
+    const rows = await query(`${LEADERBOARD_SELECT} LIMIT ${limit} OFFSET ${offset}`);
+
+    const leaderboard = rows.map((entry, index) => ({
       rank: offset + index + 1,
       ...entry
     }));
-    
-    return sendResponse(res, 200, true, 'Leaderboard retrieved', { leaderboard: rankedLeaderboard });
+
+    return sendResponse(res, 200, true, 'Leaderboard retrieved', { leaderboard });
   } catch (error) {
     next(error);
   }
@@ -41,27 +45,26 @@ export const getLeaderboard = async (req, res, next) => {
 export const getMyRank = async (req, res, next) => {
   try {
     const userId = req.user.id;
-    
-    const result = await query(
-      `SELECT 
-         (SELECT COUNT(DISTINCT u2.id) + 1
-          FROM users u2
-          LEFT JOIN games g2 ON u2.id = g2.user_id AND g2.status = 'completed'
-          GROUP BY u2.id
-          HAVING COALESCE(SUM(g2.score), 0) > COALESCE(SUM(g.score), 0)
-             OR (COALESCE(SUM(g2.score), 0) = COALESCE(SUM(g.score), 0) 
-                 AND COALESCE(SUM(g2.correct_answers)*100.0/SUM(g2.total_attempts), 0) > 
-                     COALESCE(SUM(g.correct_answers)*100.0/SUM(g.total_attempts), 0))
-         ) as rank,
-         COALESCE(SUM(g.score), 0) as totalPoints,
-         COALESCE(SUM(g.correct_answers), 0) as puzzlesSolved
-       FROM users u
-       LEFT JOIN games g ON u.id = g.user_id AND g.status = 'completed'
-       WHERE u.id = ?`,
-      [userId]
-    );
-    
-    return sendResponse(res, 200, true, 'Rank retrieved', { rank: result[0] });
+
+    // Reuse the exact leaderboard ordering so the displayed rank always matches the table
+    const rows = await query(LEADERBOARD_SELECT);
+    const index = rows.findIndex((entry) => Number(entry.id) === Number(userId));
+
+    if (index === -1) {
+      return sendResponse(res, 200, true, 'Rank retrieved', {
+        rank: { rank: null, totalPoints: 0, puzzlesSolved: 0 }
+      });
+    }
+
+    const entry = rows[index];
+    return sendResponse(res, 200, true, 'Rank retrieved', {
+      rank: {
+        rank: index + 1,
+        totalPoints: entry.totalPoints,
+        puzzlesSolved: entry.puzzlesSolved,
+        accuracy: entry.accuracy
+      }
+    });
   } catch (error) {
     next(error);
   }
