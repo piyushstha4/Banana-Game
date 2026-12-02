@@ -5,6 +5,11 @@ import { Play, SkipForward, RotateCcw, Lightbulb, Send, Timer, Trophy, Target, B
 import toast from 'react-hot-toast';
 import LoadingSpinner from '../components/LoadingSpinner';
 
+// Answer debugging is opt-in and only available in development builds.
+// Set VITE_SHOW_ANSWERS=true in client/.env to enable it locally.
+const SHOW_ANSWER_DEBUG =
+  import.meta.env.DEV && import.meta.env.VITE_SHOW_ANSWERS === 'true';
+
 const Game = () => {
   const navigate = useNavigate();
   const [gameId, setGameId] = useState(null);
@@ -26,6 +31,7 @@ const Game = () => {
   const [puzzleError, setPuzzleError] = useState(null);
 
   const logPuzzleAnswer = async (puzzleData) => {
+    if (!SHOW_ANSWER_DEBUG) return;
     try {
       if (!gameId || !puzzleData?.puzzleSessionId) return;
       const res = await api.get(`/games/debug/solution?gameId=${gameId}&puzzleSessionId=${puzzleData.puzzleSessionId}`);
