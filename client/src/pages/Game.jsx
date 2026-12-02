@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../services/api';
-import { Play, SkipForward, RotateCcw, Lightbulb, Send, Timer, Trophy, Target, BarChart3, Award } from 'lucide-react';
+import { Play, SkipForward, RotateCcw, Lightbulb, Send, Timer, Trophy, Target, BarChart3, Award, AlertTriangle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import LoadingSpinner from '../components/LoadingSpinner';
 
@@ -23,6 +23,7 @@ const Game = () => {
   const [mode, setMode] = useState('classic');
   const [gameStarted, setGameStarted] = useState(false);
   const [completedGame, setCompletedGame] = useState(null);
+  const [puzzleError, setPuzzleError] = useState(null);
 
   const logPuzzleAnswer = async (puzzleData) => {
     try {
@@ -56,9 +57,13 @@ const Game = () => {
         });
         setAnswer('');
         toast.success('Game started!');
+        setPuzzleError(null);
         logPuzzleAnswer(response.data.data.puzzle);
       }
     } catch (error) {
+      const message = error.response?.data?.message
+        || 'The puzzle service could not be reached. Please check your connection and try again.';
+      setPuzzleError(message);
       toast.error('Failed to start game');
     } finally {
       setLoading(false);
@@ -73,12 +78,25 @@ const Game = () => {
       if (response.data.success) {
         setPuzzle(response.data.data);
         setAnswer('');
+        setPuzzleError(null);
         logPuzzleAnswer(response.data.data);
       }
     } catch (error) {
+      const message = error.response?.data?.message
+        || 'The puzzle service could not be reached. Please check your connection and try again.';
+      setPuzzleError(message);
       toast.error('Failed to fetch puzzle');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const retryPuzzle = () => {
+    setPuzzleError(null);
+    if (gameId) {
+      fetchNewPuzzle();
+    } else {
+      startGame(mode);
     }
   };
 
@@ -158,6 +176,7 @@ const Game = () => {
     setAnswer('');
     setSubmitting(false);
     setLoading(false);
+    setPuzzleError(null);
     setGameStats({
       score: 0,
       correctAnswers: 0,
@@ -270,6 +289,15 @@ const Game = () => {
           </div>
 
           <div className="card p-6 space-y-4">
+            {puzzleError && (
+              <div className="flex items-start space-x-3 bg-red-500 bg-opacity-10 border border-red-400 border-opacity-40 rounded-lg p-3">
+                <AlertTriangle className="h-5 w-5 text-red-400 flex-shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-white text-sm font-semibold">Could not start a game</p>
+                  <p className="text-gray-300 text-xs mt-1">{puzzleError}</p>
+                </div>
+              </div>
+            )}
             <button
               onClick={() => startGame('classic')}
               disabled={loading}
@@ -338,6 +366,21 @@ const Game = () => {
             <div className="text-center py-12">
               <div className="animate-spin rounded-full h-12 w-12 border-b-4 border-banana-yellow mx-auto mb-4"></div>
               <p className="text-white">Loading puzzle...</p>
+            </div>
+          ) : puzzleError ? (
+            <div className="text-center py-10">
+              <AlertTriangle className="h-12 w-12 text-red-400 mx-auto mb-4" />
+              <p className="text-white font-semibold mb-2">Puzzle service unavailable</p>
+              <p className="text-gray-400 text-sm mb-5 max-w-md mx-auto">{puzzleError}</p>
+              <button
+                type="button"
+                onClick={retryPuzzle}
+                disabled={loading}
+                className="btn-primary inline-flex items-center justify-center space-x-2 disabled:opacity-50"
+              >
+                <RotateCcw className="h-5 w-5" />
+                <span>Try Again</span>
+              </button>
             </div>
           ) : puzzle ? (
             <div className="space-y-6">
