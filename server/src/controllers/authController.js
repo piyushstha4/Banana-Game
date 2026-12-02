@@ -33,6 +33,12 @@ export const register = async (req, res, next) => {
     const token = generateToken({ id: userId, username, email });
     res.cookie(COOKIE_NAME, token, getCookieOptions());
     
+    // Set session
+    if (req.session) {
+      req.session.userId = userId;
+      req.session.username = username;
+    }
+    
     return sendResponse(res, 201, true, 'Registration successful', {
       user: { id: userId, username, email }
     });
@@ -67,6 +73,13 @@ export const login = async (req, res, next) => {
     const token = generateToken({ id: user.id, username: user.username, email: user.email });
     res.cookie(COOKIE_NAME, token, getCookieOptions());
     
+    // Set session
+    if (req.session) {
+      req.session.userId = user.id;
+      req.session.username = user.username;
+      req.session.email = user.email;
+    }
+    
     return sendResponse(res, 200, true, 'Login successful', {
       user: { id: user.id, username: user.username, email: user.email }
     });
@@ -77,6 +90,14 @@ export const login = async (req, res, next) => {
 
 export const logout = async (req, res) => {
   res.clearCookie(COOKIE_NAME, { path: '/' });
+  if (req.session) {
+    req.session.destroy((err) => {
+      if (err) {
+        console.error('Session destroy error:', err);
+      }
+    });
+  }
+  res.clearCookie(process.env.SESSION_NAME || 'banana_session', { path: '/' });
   return sendResponse(res, 200, true, 'Logout successful');
 };
 
