@@ -32,6 +32,7 @@ export const startGame = async (req, res, next) => {
     return sendResponse(res, 201, true, 'Game started', {
       gameId,
       mode,
+      solution: puzzle.solution, // For debugging; remove in production
       puzzle: {
         puzzleSessionId,
         imageUrl: puzzle.question
@@ -273,6 +274,24 @@ export const getGameStats = async (req, res, next) => {
       totalScore: stats[0].totalScore || 0,
       accuracy
     });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getPuzzleSolutionDebug = async (req, res, next) => {
+  try {
+    if (process.env.NODE_ENV === 'production') {
+      return sendResponse(res, 403, false, 'Not available in production');
+    }
+    const { gameId, puzzleSessionId } = req.query;
+    const userId = req.user.id;
+    const storeKey = `${userId}_${gameId}_${puzzleSessionId}`;
+    const puzzleData = puzzleStore.get(storeKey);
+    if (!puzzleData) {
+      return sendResponse(res, 404, false, 'Puzzle not found or expired');
+    }
+    return sendResponse(res, 200, true, 'Solution retrieved', { solution: puzzleData.solution });
   } catch (error) {
     next(error);
   }

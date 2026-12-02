@@ -6,7 +6,8 @@ import {
   skipPuzzle, 
   completeGame, 
   getGameHistory, 
-  getGameStats 
+  getGameStats,
+  getPuzzleSolutionDebug
 } from '../controllers/gameController.js';
 import { authenticate } from '../middleware/auth.js';
 
@@ -19,5 +20,6 @@ router.post('/skip', authenticate, skipPuzzle);
 router.post('/complete', authenticate, completeGame);
 router.get('/history', authenticate, getGameHistory);
 router.get('/stats', authenticate, getGameStats);
+router.get('/debug/solution', authenticate, getPuzzleSolutionDebug);
 
 export default router;
