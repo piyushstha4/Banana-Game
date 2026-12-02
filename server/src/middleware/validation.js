@@ -1,4 +1,4 @@
-import { body, validationResult } from 'express-validator';
+import { body, query, validationResult } from 'express-validator';
 import { sendResponse } from '../utils/helpers.js';
 
 export const validate = (req, res, next) => {
@@ -51,4 +51,63 @@ export const changePasswordValidation = [
   body('newPassword')
     .isLength({ min: 6 })
     .withMessage('New password must be at least 6 characters long')
+];
+
+export const updateProfileValidation = [
+  body('username')
+    .trim()
+    .isLength({ min: 3, max: 50 })
+    .withMessage('Username must be between 3 and 50 characters')
+    .matches(/^[a-zA-Z0-9_]+$/)
+    .withMessage('Username can only contain letters, numbers, and underscores')
+];
+
+// Game input validation - never trust values sent by the client
+export const startGameValidation = [
+  body('mode')
+    .optional()
+    .isIn(['classic', 'timed', 'practice'])
+    .withMessage('Mode must be classic, timed or practice')
+];
+
+export const answerValidation = [
+  body('gameId')
+    .isInt({ min: 1 })
+    .withMessage('A valid game ID is required')
+    .toInt(),
+  body('puzzleSessionId')
+    .isString()
+    .trim()
+    .isLength({ min: 1, max: 64 })
+    .withMessage('A valid puzzle session ID is required'),
+  body('answer')
+    .isInt({ min: 0, max: 9 })
+    .withMessage('Answer must be a single digit between 0 and 9')
+    .toInt()
+];
+
+export const skipPuzzleValidation = [
+  body('gameId')
+    .isInt({ min: 1 })
+    .withMessage('A valid game ID is required')
+    .toInt(),
+  body('puzzleSessionId')
+    .isString()
+    .trim()
+    .isLength({ min: 1, max: 64 })
+    .withMessage('A valid puzzle session ID is required')
+];
+
+export const completeGameValidation = [
+  body('gameId')
+    .isInt({ min: 1 })
+    .withMessage('A valid game ID is required')
+    .toInt()
+];
+
+export const currentPuzzleValidation = [
+  query('gameId')
+    .isInt({ min: 1 })
+    .withMessage('A valid game ID is required')
+    .toInt()
 ];
