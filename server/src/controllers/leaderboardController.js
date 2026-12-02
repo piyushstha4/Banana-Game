@@ -1,9 +1,9 @@
 import { query } from '../config/db.js';
 import { sendResponse } from '../utils/helpers.js';
 
-// Practice games are not competitive, so they must never affect rankings.
+// Only completed timed games are competitive and appear on the leaderboard.
 const COMPETITIVE_GAMES_JOIN =
-  "g.status = 'completed' AND g.mode <> 'practice'";
+  "g.status = 'completed' AND g.mode = 'timed'";
 
 const LEADERBOARD_SELECT = `
   SELECT

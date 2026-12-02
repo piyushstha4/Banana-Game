@@ -6,7 +6,7 @@ A complete, functional, modern, responsive web application for a Banana Math Puz
 
 - 🧠 **Brain Training Puzzles** - Solve math puzzles from the Banana API
 - 🔐 **User Authentication** - Secure registration and login with JWT
-- 🎮 **Multiple Game Modes** - Classic, Timed, and Practice modes
+- ⏱️ **Timed Mode** - 60-second games; every completed score is saved to the leaderboard
 - 📊 **Statistics Dashboard** - Track your progress and performance
 - 🏆 **Leaderboard** - Compete with other players
 - 👤 **User Profile** - Manage your account and view history
@@ -138,11 +138,13 @@ This app uses the [Banana Puzzle API](https://marcconrad.com/uob/banana/) by Mar
 
 ## Game Rules
 
+- **Timed Mode**: every game lasts 60 seconds; the game is completed automatically when the countdown reaches zero
 - **Correct Answer**: +10 points
 - **Incorrect Answer**: 0 points
 - **Skip Puzzle**: 0 points, no penalty
 - **Accuracy**: (Correct Answers / Total Attempts) × 100
-- **Scoring**: All scores are calculated and validated on the backend to prevent manipulation
+- **Leaderboard**: only completed timed games are counted
+- **Scoring**: All scores and the game duration are calculated and validated on the backend to prevent manipulation
 
 ## Security Features
 

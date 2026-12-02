@@ -17,7 +17,8 @@ CREATE TABLE IF NOT EXISTS users (
 CREATE TABLE IF NOT EXISTS games (
   id INT AUTO_INCREMENT PRIMARY KEY,
   user_id INT NOT NULL,
-  mode ENUM('classic','timed','practice') NOT NULL DEFAULT 'classic',
+  -- Timed mode is the only supported mode. Legacy modes are ignored by the leaderboard.
+  mode ENUM('timed') NOT NULL DEFAULT 'timed',
   score INT NOT NULL DEFAULT 0,
   correct_answers INT NOT NULL DEFAULT 0,
   incorrect_answers INT NOT NULL DEFAULT 0,

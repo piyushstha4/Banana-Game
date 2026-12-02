@@ -5,15 +5,28 @@ import { sendResponse, calculateAccuracy } from '../utils/helpers.js';
 // In-memory store for current puzzles (session-based) - in production use Redis
 const puzzleStore = new Map();
 
+// Timed mode is the only supported mode. The server owns the countdown source of truth.
+const GAME_MODE = 'timed';
+const TIMED_GAME_SECONDS = 60;
+
+// MySQL calculates elapsed time so the server does not depend on the Node process timezone.
+const ELAPSED_SECONDS_SQL = 'TIMESTAMPDIFF(SECOND, started_at, NOW())';
+
+const getElapsedSeconds = (game) => {
+  const elapsed = Number(game?.elapsed_seconds);
+  return Number.isFinite(elapsed) ? Math.max(0, elapsed) : 0;
+};
+
+const isTimeUp = (game) => game.mode === GAME_MODE && getElapsedSeconds(game) >= TIMED_GAME_SECONDS;
+
 export const startGame = async (req, res, next) => {
   try {
-    const { mode = 'classic' } = req.body;
     const userId = req.user.id;
-    
-    // Create new game
+
+    // The client never chooses the mode: timed is the only game we offer.
     const result = await query(
       `INSERT INTO games (user_id, mode, status, started_at) VALUES (?, ?, 'active', NOW())`,
-      [userId, mode]
+      [userId, GAME_MODE]
     );
     
     const gameId = result.insertId;
@@ -31,8 +44,8 @@ export const startGame = async (req, res, next) => {
     
     return sendResponse(res, 201, true, 'Game started', {
       gameId,
-      mode,
-      solution: puzzle.solution, // For debugging; remove in production
+      mode: GAME_MODE,
+      durationSeconds: TIMED_GAME_SECONDS,
       puzzle: {
         puzzleSessionId,
         imageUrl: puzzle.question
@@ -54,12 +67,17 @@ export const getCurrentPuzzle = async (req, res, next) => {
     
     // Verify game belongs to user
     const games = await query(
-      'SELECT * FROM games WHERE id = ? AND user_id = ? AND status = "active"',
+      `SELECT *, ${ELAPSED_SECONDS_SQL} AS elapsed_seconds
+       FROM games WHERE id = ? AND user_id = ? AND status = "active"`,
       [gameId, userId]
     );
     
     if (games.length === 0) {
       return sendResponse(res, 404, false, 'Active game not found');
+    }
+
+    if (isTimeUp(games[0])) {
+      return sendResponse(res, 400, false, 'Time is up for this game');
     }
     
     const puzzle = await fetchBananaPuzzle();
@@ -95,13 +113,19 @@ export const submitAnswer = async (req, res, next) => {
     
     // Verify game belongs to user
     const [games] = await connection.execute(
-      'SELECT * FROM games WHERE id = ? AND user_id = ? AND status = "active"',
+      `SELECT *, ${ELAPSED_SECONDS_SQL} AS elapsed_seconds
+       FROM games WHERE id = ? AND user_id = ? AND status = "active"`,
       [gameId, userId]
     );
     
     if (games.length === 0) {
       await connection.rollback();
       return sendResponse(res, 404, false, 'Active game not found');
+    }
+
+    if (isTimeUp(games[0])) {
+      await connection.rollback();
+      return sendResponse(res, 400, false, 'Time is up for this game');
     }
     
     // Check if already answered this puzzle
@@ -210,18 +234,36 @@ export const completeGame = async (req, res, next) => {
   try {
     const { gameId } = req.body;
     const userId = req.user.id;
-    
-    const result = await query(
-      `UPDATE games SET status = 'completed', completed_at = NOW() WHERE id = ? AND user_id = ? AND status = 'active'`,
+
+    const activeGames = await query(
+      `SELECT *, ${ELAPSED_SECONDS_SQL} AS elapsed_seconds
+       FROM games WHERE id = ? AND user_id = ? AND status = 'active'`,
       [gameId, userId]
     );
-    
-    if (result.affectedRows === 0) {
+
+    if (activeGames.length === 0) {
       return sendResponse(res, 404, false, 'Active game not found');
     }
-    
+
+    // Derive the duration from the server-side start time so the client cannot inflate it.
+    const durationSeconds = Math.min(TIMED_GAME_SECONDS, getElapsedSeconds(activeGames[0]));
+
+    await query(
+      `UPDATE games
+       SET status = 'completed', completed_at = NOW(), duration_seconds = ?
+       WHERE id = ? AND user_id = ? AND status = 'active'`,
+      [durationSeconds, gameId, userId]
+    );
+
+    // Drop any unused puzzle answers for this game.
+    for (const key of puzzleStore.keys()) {
+      if (key.startsWith(`${userId}_${gameId}_`)) {
+        puzzleStore.delete(key);
+      }
+    }
+
     const games = await query('SELECT * FROM games WHERE id = ?', [gameId]);
-    
+
     return sendResponse(res, 200, true, 'Game completed', { game: games[0] });
   } catch (error) {
     next(error);

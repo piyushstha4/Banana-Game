@@ -91,8 +91,8 @@ const Home = () => {
             </div>
             <div className="card p-6">
               <Zap className="h-10 w-10 text-green-400 mb-4" />
-              <h3 className="text-lg font-semibold text-white mb-2">Multiple Modes</h3>
-              <p className="text-gray-300 text-sm">Classic, Timed, and Practice modes for different play styles.</p>
+              <h3 className="text-lg font-semibold text-white mb-2">Timed Challenges</h3>
+              <p className="text-gray-300 text-sm">Race the 60-second clock and score as many points as you can.</p>
             </div>
             <div className="card p-6">
               <Brain className="h-10 w-10 text-red-400 mb-4" />

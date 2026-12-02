@@ -66,8 +66,8 @@ export const updateProfileValidation = [
 export const startGameValidation = [
   body('mode')
     .optional()
-    .isIn(['classic', 'timed', 'practice'])
-    .withMessage('Mode must be classic, timed or practice')
+    .isIn(['timed'])
+    .withMessage('Only timed mode is available')
 ];
 
 export const answerValidation = [
@@ -102,6 +102,12 @@ export const completeGameValidation = [
   body('gameId')
     .isInt({ min: 1 })
     .withMessage('A valid game ID is required')
+    .toInt(),
+  // Accepted for API compatibility; the server recomputes the duration from started_at.
+  body('duration_seconds')
+    .optional()
+    .isInt({ min: 0, max: 60 })
+    .withMessage('Duration must be between 0 and 60 seconds')
     .toInt()
 ];
 
