@@ -11,7 +11,6 @@ import leaderboardRoutes from './routes/leaderboardRoutes.js';
 import profileRoutes from './routes/profileRoutes.js';
 import healthRoutes from './routes/healthRoutes.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
-import { generalLimiter } from './middleware/rateLimit.js';
 
 dotenv.config();
 
@@ -48,9 +47,6 @@ app.use(session({
     maxAge: 24 * 60 * 60 * 1000 // 24 hours
   }
 }));
-
-// Rate limiting
-app.use(generalLimiter);
 
 // Routes
 app.use('/api/health', healthRoutes);

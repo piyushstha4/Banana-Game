@@ -31,7 +31,6 @@ A complete, functional, modern, responsive web application for a Banana Math Puz
 - bcryptjs
 - Express Validator
 - Helmet & CORS
-- Express Rate Limit
 
 ## Prerequisites
 
@@ -150,7 +149,6 @@ This app uses the [Banana Puzzle API](https://marcconrad.com/uob/banana/) by Mar
 
 - Passwords hashed with bcrypt (10 rounds)
 - JWT authentication stored in HttpOnly cookies
-- Rate limiting on authentication endpoints
 - CORS protection
 - Helmet security headers
 - Server-side answer validation
